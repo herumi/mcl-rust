@@ -1,12 +1,30 @@
 [package]
 name = "mcl_rust"
-version = "1.2.0"
+version = "1.3.0"
 authors = ["MITSUNARI Shigeo <herumi@nifty.com>"]
-description = "a wrapper class/function of a pairing library; https://github.com/herumi/mcl"
+description = "Rust binding of mcl, a fast pairing-based cryptography library (BLS12-381, BN254)"
 license = "BSD-3-Clause OR MIT OR Apache-2.0"
-edition = "2018"
+edition = "2021"
 repository = "https://github.com/herumi/mcl-rust"
 homepage = "https://github.com/herumi/mcl"
+keywords = ["pairing", "bls12-381", "elliptic-curve", "cryptography"]
+categories = ["cryptography", "no-std", "api-bindings"]
+# build.rs links the static native library libmcl.a.
+links = "mcl"
+# Whitelist the published files; only the parts of the mcl submodule needed by
+# build.rs (CMake build and the standalone wasm build) are shipped.
+include = [
+    "/src/**",
+    "/build.rs",
+    "/README.md",
+    "/examples/**",
+    "/tests/*.rs",
+    "/mcl/CMakeLists.txt",
+    "/mcl/cmake/**",
+    "/mcl/include/**",
+    "/mcl/src/**",
+    "/mcl/COPYRIGHT",
+]
 
 # On wasm there is no C++ runtime to link; fp.cpp is built standalone.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
