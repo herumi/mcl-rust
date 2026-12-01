@@ -5,6 +5,7 @@ which is a portable and fast pairing-based cryptography library.
 
 # News
 
+- v1.3.0 update mcl to v4.45.1 (faster mul_vec and pairing).
 - v1.2.0 `T::uninit()` is deprecated. Use `T::zero()` instead.
 
 # Test
