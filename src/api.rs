@@ -216,6 +216,9 @@ macro_rules! common_impl {
             }
             /// This function used to return an uninitialized value, which was undefined behavior.
             /// It now returns a zero-initialized value, so it is equivalent to `zero()`. Use `zero()` instead.
+            ///
+            /// # Safety
+            /// This function is always safe to call. It is still `unsafe` only for backward compatibility.
             #[deprecated(since = "1.2.0", note = "use `zero()` instead")]
             pub unsafe fn uninit() -> $t {
                 Default::default()
@@ -399,6 +402,7 @@ macro_rules! base_field_impl {
             }
             /// Compares `self` and `rhs` as unsigned integers and returns -1 if `self < rhs`, 0 if `self == rhs`, and 1 if `self > rhs`.
             /// NOTE: this may require two Montgomery conversions.
+            #[allow(clippy::should_implement_trait)]
             pub fn cmp(&self, rhs: &$t) -> i32 {
                 ensure_init!();
                 unsafe { $cmp_fn(self, rhs) }
