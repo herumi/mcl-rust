@@ -19,6 +19,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::mem::MaybeUninit;
+use core::ops::Neg;
 use core::ops::{Add, AddAssign};
 use core::ops::{Div, DivAssign};
 use core::ops::{Mul, MulAssign};
@@ -208,6 +209,7 @@ macro_rules! common_impl {
                 unsafe { $is_equal_fn(self, rhs) == 1 }
             }
         }
+        impl Eq for $t {}
         impl $t {
             /// Returns the zero value.
             /// For `G1`/`G2` this is the point at infinity, which is the identity of the group.
@@ -420,6 +422,23 @@ macro_rules! base_field_impl {
     };
 }
 
+// the operators which take the values, defined by those which take the references
+macro_rules! value_op_impl {
+    ($t:ty, $trait:ident, $method:ident, $assign_trait:ident, $assign_method:ident) => {
+        impl $trait for $t {
+            type Output = $t;
+            fn $method(self, rhs: $t) -> $t {
+                $trait::$method(&self, &rhs)
+            }
+        }
+        impl $assign_trait for $t {
+            fn $assign_method(&mut self, rhs: $t) {
+                $assign_trait::$assign_method(self, &rhs)
+            }
+        }
+    };
+}
+
 macro_rules! add_op_impl {
     ($t:ty, $add_fn:ident, $sub_fn:ident, $neg_fn:ident) => {
         impl $t {
@@ -473,6 +492,16 @@ macro_rules! add_op_impl {
                 }
             }
         }
+        impl Neg for $t {
+            type Output = $t;
+            fn neg(self) -> $t {
+                let mut v = <$t>::zero();
+                <$t>::neg(&mut v, &self);
+                v
+            }
+        }
+        value_op_impl![$t, Add, add, AddAssign, add_assign];
+        value_op_impl![$t, Sub, sub, SubAssign, sub_assign];
     };
 }
 
@@ -534,6 +563,8 @@ macro_rules! field_mul_op_impl {
                 }
             }
         }
+        value_op_impl![$t, Mul, mul, MulAssign, mul_assign];
+        value_op_impl![$t, Div, div, DivAssign, div_assign];
     };
 }
 
@@ -574,7 +605,7 @@ macro_rules! ec_impl {
 
 /// An element of the finite field `Fp` of prime order `p`, over which the elliptic curve is defined.
 /// The value is stored in Montgomery representation.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Copy)]
 #[repr(C)]
 pub struct Fp {
     d: [u64; MCLBN_FP_UNIT_SIZE],
@@ -609,7 +640,7 @@ add_op_impl![Fp, mclBnFp_add, mclBnFp_sub, mclBnFp_neg];
 field_mul_op_impl![Fp, mclBnFp_mul, mclBnFp_div, mclBnFp_inv, mclBnFp_sqr];
 
 /// An element `x = d[0] + d[1] i` of the field extension `Fp2 = Fp[i]` of degree 2, where `i^2 = -1`.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Copy)]
 #[repr(C)]
 pub struct Fp2 {
     pub d: [Fp; 2],
@@ -633,7 +664,7 @@ impl Fp2 {
 
 /// An element of the finite field `Fr` of prime order `r`, where `r` is the order of `G1`, `G2`, and `GT`.
 /// The value is stored in Montgomery representation.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Copy)]
 #[repr(C)]
 pub struct Fr {
     d: [u64; MCLBN_FR_UNIT_SIZE],
@@ -642,6 +673,21 @@ impl Fr {
     /// Returns the decimal string of the order `r` of `Fr`.
     pub fn get_order() -> String {
         get_curve_order()
+    }
+    /// Returns 1.
+    pub fn one() -> Fr {
+        Fr::from_int(1)
+    }
+}
+impl From<i32> for Fr {
+    fn from(x: i32) -> Fr {
+        Fr::from_int(x)
+    }
+}
+/// Writes the decimal string.
+impl core::fmt::Display for Fr {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(&self.get_str(10))
     }
 }
 common_impl![Fr, mclBnFr_isEqual, mclBnFr_isZero];
@@ -670,7 +716,7 @@ field_mul_op_impl![Fr, mclBnFr_mul, mclBnFr_div, mclBnFr_inv, mclBnFr_sqr];
 /// An element of the cyclic group `G1` of order `r` on the elliptic curve `E(Fp)`,
 /// represented as `[x:y:z]` in Jacobian coordinates.
 /// `G1` is an additive group.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Copy)]
 #[repr(C)]
 pub struct G1 {
     pub x: Fp,
@@ -699,7 +745,7 @@ ec_impl![
 /// An element of the cyclic group `G2` of order `r` on the elliptic curve `E'(Fp2)`,
 /// where `E'` is a twist of `E`, represented as `[x:y:z]` in Jacobian coordinates.
 /// `G2` is an additive group.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Copy)]
 #[repr(C)]
 pub struct G2 {
     pub x: Fp2,
@@ -734,7 +780,7 @@ ec_impl![
 /// so their results are generally not elements of `GT`.
 /// [`inv`](GT::inv) computes the conjugate `a - b w` of `x = a + b w` in `Fp12 = Fp6[w]`,
 /// which equals `1 / x` only when `x` is an element of `GT`.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, Copy)]
 #[repr(C)]
 pub struct GT {
     d: [Fp; 12],

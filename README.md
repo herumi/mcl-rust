@@ -5,9 +5,13 @@ which is a portable and fast pairing-based cryptography library.
 
 # News
 
-- v1.4.0 `deserialize(buf)` returns `false` if `buf` has extra bytes. Pass the slice of exactly the serialized size.
-- v1.3.0 update mcl to v4.45.1 (faster mul_vec and pairing).
-- v1.2.0 `T::uninit()` is deprecated. Use `T::zero()` instead.
+- v1.4.0:
+  - `Fp`, `Fp2`, `Fr`, `G1`, `G2` and `GT` are `Copy` and `Eq`, and the operators take values too (`a + b`, `a += b`, `-a`).
+  - `Fr::one()`, `From<i32>` and `Display` of `Fr` are added.
+  - breaking change
+    - `deserialize(buf)` returns `false` if `buf` has extra bytes. Pass the slice of exactly the serialized size.
+- v1.3.0: update mcl to v4.45.1 (faster mul_vec and pairing)
+- v1.2.0:`T::uninit()` is deprecated. Use `T::zero()` instead.
 
 # Test
 
