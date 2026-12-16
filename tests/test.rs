@@ -156,6 +156,12 @@ macro_rules! serialize_test {
         let mut y: $t = <$t>::zero();
         assert!(y.deserialize(&buf));
         assert_eq!($x, y);
+        // the length of the buffer must be exactly the serialized size
+        let mut long = buf.clone();
+        long.push(0);
+        assert!(!y.deserialize(&long));
+        assert!(!y.deserialize(&buf[..buf.len() - 1]));
+        assert!(!y.deserialize(&[]));
     };
 }
 

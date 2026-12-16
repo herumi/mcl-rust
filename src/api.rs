@@ -253,11 +253,15 @@ macro_rules! serialize_impl {
     ($t:ty, $size:expr, $serialize_fn:ident, $deserialize_fn:ident) => {
         impl $t {
             /// Deserializes `buf` into `self` and returns `true` on success.
+            /// `buf.len()` must be equal to the serialized size; a shorter or longer `buf` is an error.
             /// For `G1`/`G2`, deserialization fails if the data does not represent a valid point;
             /// the order of the point is also checked if order verification is enabled, which is the default for BLS12 curves.
+            /// Do not use the value of `self` if this function returns `false`.
             pub fn deserialize(&mut self, buf: &[u8]) -> bool {
                 ensure_init!();
-                unsafe { $deserialize_fn(self, buf.as_ptr(), buf.len()) > 0 }
+                // the C API returns the number of the read bytes, or 0 on failure
+                let n = unsafe { $deserialize_fn(self, buf.as_ptr(), buf.len()) };
+                n > 0 && n == buf.len()
             }
             /// Returns the serialized bytes of `self`.
             /// `Fp`/`Fr` are fixed-size little-endian byte sequences,
