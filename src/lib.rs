@@ -103,6 +103,8 @@ fn fill_random(buf: &mut [u8]) {
 #[allow(non_snake_case)]
 extern "C" {
     fn mclBn_init(curve: i32, compiledTimeVar: i32) -> i32;
+    fn mclBn_getCurveType() -> i32;
+    fn mclBn_setETHserialization(enable: i32);
 }
 
 const MCLBN_FP_UNIT_SIZE: usize = 6;
@@ -119,6 +121,36 @@ macro_rules! ensure_init {
 /// This function is not thread-safe.
 pub fn init(curve: CurveType) -> bool {
     unsafe { mclBn_init(curve as i32, MCLBN_COMPILED_TIME_VAR) == 0 }
+}
+
+/// Selects the format of `serialize` and `deserialize` for BLS12-381.
+/// Returns `false` and does nothing if the current curve is not [`CurveType::BLS12_381`].
+///
+/// - `false` (default): the format of mcl, which is not compatible with other libraries.
+/// - `true`: the standard format of BLS12-381 used by Zcash and Ethereum. `G1` and `G2` are
+///   compressed points with the flags in the first byte, and `Fp` and `Fr` are big-endian.
+///   Note that some libraries use this format for points but little-endian for `Fr`.
+///
+/// The sizes of both formats are the same, so `deserialize` can't always detect the data of the
+/// other format. In particular, `Fr` may be read as a different value without an error.
+///
+/// Call this function after [`init`], which resets the format to the default.
+/// The setting is global and this function is not thread-safe.
+///
+/// ```
+/// use mcl_rust::*;
+/// assert!(init(CurveType::BLS12_381));
+/// assert!(set_eth_serialization(true));
+/// assert_eq!(Fr::from_int(1).serialize()[31], 1);
+/// ```
+pub fn set_eth_serialization(enable: bool) -> bool {
+    unsafe {
+        if mclBn_getCurveType() != CurveType::BLS12_381 as i32 {
+            return false;
+        }
+        mclBn_setETHserialization(enable as i32);
+    }
+    true
 }
 
 // the declarations of the C API, the types and the functions shared with the
