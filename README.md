@@ -8,7 +8,7 @@ which is a portable and fast pairing-based cryptography library.
 - v1.4.0:
   - `Fp`, `Fp2`, `Fr`, `G1`, `G2` and `GT` are `Copy` and `Eq`, and the operators take values too (`a + b`, `a += b`, `-a`).
   - `Fr::one()`, `From<i32>` and `Display` of `Fr` are added.
-  - `set_eth_serialization(true)` selects the standard serialization format of BLS12-381 (Zcash / Ethereum). The default is not changed.
+  - `set_eth_mode(true)` selects the standard serialization format and the hash-to-curve (RFC 9380) of BLS12-381 (Ethereum compatible). The default is not changed.
   - breaking change
     - `deserialize(buf)` returns `false` if `buf` has extra bytes. Pass the slice of exactly the serialized size.
 - v1.3.0: update mcl to v4.45.1 (faster mul_vec and pairing)

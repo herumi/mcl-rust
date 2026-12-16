@@ -105,11 +105,16 @@ extern "C" {
     fn mclBn_init(curve: i32, compiledTimeVar: i32) -> i32;
     fn mclBn_getCurveType() -> i32;
     fn mclBn_setETHserialization(enable: i32);
+    fn mclBn_setMapToMode(mode: i32) -> i32;
 }
 
 const MCLBN_FP_UNIT_SIZE: usize = 6;
 const MCLBN_FR_UNIT_SIZE: usize = 4;
 const MCLBN_COMPILED_TIME_VAR: i32 = MCLBN_FR_UNIT_SIZE as i32 * 10 + MCLBN_FP_UNIT_SIZE as i32;
+
+// mcl/curve_type.h
+const MCL_MAP_TO_MODE_ORIGINAL: i32 = 0;
+const MCL_MAP_TO_MODE_HASH_TO_CURVE: i32 = 5;
 
 // `init` is called by the user, so nothing is checked before the calls of the C API.
 macro_rules! ensure_init {
@@ -123,29 +128,19 @@ pub fn init(curve: CurveType) -> bool {
     unsafe { mclBn_init(curve as i32, MCLBN_COMPILED_TIME_VAR) == 0 }
 }
 
-/// Selects the format of `serialize` and `deserialize` for BLS12-381.
-/// Returns `false` and does nothing if the current curve is not [`CurveType::BLS12_381`].
+/// Selects the Ethereum compatible mode (the serialization and the hash-to-curve) of BLS12-381.
+/// Returns `false` and does nothing for the other curves.
+/// Call this function after [`init`], which resets the mode. This function is not thread-safe.
 ///
-/// - `false` (default): the format of mcl, which is not compatible with other libraries.
-/// - `true`: the standard format of BLS12-381 used by Zcash and Ethereum. `G1` and `G2` are
-///   compressed points with the flags in the first byte, and `Fp` and `Fr` are big-endian.
-///   Note that some libraries use this format for points but little-endian for `Fr`.
-///
-/// The sizes of both formats are the same, so `deserialize` can't always detect the data of the
-/// other format. In particular, `Fr` may be read as a different value without an error.
-///
-/// Call this function after [`init`], which resets the format to the default.
-/// The setting is global and this function is not thread-safe.
-///
-/// ```
-/// use mcl_rust::*;
-/// assert!(init(CurveType::BLS12_381));
-/// assert!(set_eth_serialization(true));
-/// assert_eq!(Fr::from_int(1).serialize()[31], 1);
-/// ```
-pub fn set_eth_serialization(enable: bool) -> bool {
+/// See [api.md](https://github.com/herumi/mcl/blob/master/api.md#what-parameters-of-configuration-are-for-ethereum) of mcl.
+pub fn set_eth_mode(enable: bool) -> bool {
+    let mode = if enable {
+        MCL_MAP_TO_MODE_HASH_TO_CURVE
+    } else {
+        MCL_MAP_TO_MODE_ORIGINAL
+    };
     unsafe {
-        if mclBn_getCurveType() != CurveType::BLS12_381 as i32 {
+        if mclBn_getCurveType() != CurveType::BLS12_381 as i32 || mclBn_setMapToMode(mode) != 0 {
             return false;
         }
         mclBn_setETHserialization(enable as i32);
