@@ -14,6 +14,15 @@
 //!
 //! Call [`init`] once before using any other function.
 //!
+//! # Main operations
+//! Most of the operations are methods of the types.
+//! - Multi-scalar multiplication (MSM): [`G1::mul_vec`], [`G2::mul_vec`]
+//! - Scalar multiplication: [`G1::mul`], [`G2::mul`], and [`GT::pow`] for `GT`
+//! - Pairing: [`pairing`], or [`miller_loop`] and [`final_exp`] to compute a product of pairings
+//! - Hashing to a group: [`G1::set_hash_of`], [`G2::set_hash_of`]
+//! - Serialization: `serialize` and `deserialize` of each type, such as [`G1::serialize`] and [`G1::deserialize`]
+//! - Ethereum compatible mode of BLS12-381: [`set_eth_mode`]
+//!
 //! # Example
 //! ```
 //! use mcl_rust::*;

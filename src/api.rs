@@ -595,6 +595,7 @@ macro_rules! ec_impl {
             }
             /// `z = sum of x[i] * y[i]` (multi-scalar multiplication).
             /// `x` and `y` must have the same length; `x.len()` elements are read from `y`.
+            #[doc(alias = "msm")]
             pub fn mul_vec(z: &mut $t, x: &[$t], y: &[Fr]) {
                 ensure_init!();
                 unsafe { $mul_vec_fn(z, x.as_ptr(), y.as_ptr(), x.len()) }
