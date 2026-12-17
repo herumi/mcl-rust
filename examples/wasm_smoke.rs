@@ -42,7 +42,7 @@ fn main() {
     let mut xs: Vec<G1> = Vec::new();
     let mut ys: Vec<Fr> = Vec::new();
     for i in 0..n {
-        xs.push(p.clone());
+        xs.push(p);
         let mut y = Fr::zero();
         y.set_int(i as i32 + 1);
         ys.push(y);

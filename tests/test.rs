@@ -1,3 +1,10 @@
+#![allow(
+    non_snake_case,
+    clippy::clone_on_copy,
+    clippy::needless_range_loop,
+    clippy::op_ref
+)]
+
 use mcl_rust::*;
 use std::mem;
 
@@ -156,6 +163,12 @@ macro_rules! serialize_test {
         let mut y: $t = <$t>::zero();
         assert!(y.deserialize(&buf));
         assert_eq!($x, y);
+        // the length of the buffer must be exactly the serialized size
+        let mut long = buf.clone();
+        long.push(0);
+        assert!(!y.deserialize(&long));
+        assert!(!y.deserialize(&buf[..buf.len() - 1]));
+        assert!(!y.deserialize(&[]));
     };
 }
 
@@ -170,7 +183,63 @@ macro_rules! str_test {
     };
 }
 
-#[allow(non_snake_case)]
+// Copy, Eq, the operators of the values, Neg and the traits of Fr
+fn value_op_test() {
+    macro_rules! field_value_test {
+        ($t:ty) => {{
+            let a = <$t>::from_int(12);
+            let b = <$t>::from_int(4);
+            assert_eq!(a + b, <$t>::from_int(16));
+            assert_eq!(a - b, <$t>::from_int(8));
+            assert_eq!(a * b, <$t>::from_int(48));
+            assert_eq!(a / b, <$t>::from_int(3));
+            assert_eq!(-a, <$t>::from_int(-12));
+            let mut c = a;
+            c += b;
+            c -= a;
+            c *= a;
+            c /= b;
+            assert_eq!(c, a);
+        }};
+    }
+    field_value_test! {Fr};
+    field_value_test! {Fp};
+
+    macro_rules! ec_value_test {
+        ($t:ty) => {{
+            let mut P = <$t>::zero();
+            P.set_hash_of(b"abc");
+            let mut P2 = <$t>::zero();
+            <$t>::dbl(&mut P2, &P);
+            assert_eq!(P + P, P2);
+            assert_eq!(P2 - P, P);
+            assert!((P + -P).is_zero());
+            let mut R = P;
+            R += P;
+            assert_eq!(R, P2);
+            R -= P;
+            assert_eq!(R, P);
+        }};
+    }
+    ec_value_test! {G1};
+    ec_value_test! {G2};
+
+    let mut P = G1::zero();
+    let mut Q = G2::zero();
+    P.set_hash_of(b"abc");
+    Q.set_hash_of(b"abc");
+    let mut e = GT::zero();
+    pairing(&mut e, &P, &Q);
+    let mut e2 = GT::zero();
+    GT::sqr(&mut e2, &e);
+    assert_eq!(e * e, e2);
+    assert_eq!(e2 / e, e);
+
+    assert!(Fr::one().is_one());
+    assert_eq!(Fr::from(37), Fr::from_int(37));
+    assert_eq!(Fr::from_int(37).to_string(), "37");
+}
+
 fn testCurve(curve: CurveType) {
     assert_eq!(mem::size_of::<Fr>(), 32);
     assert_eq!(mem::size_of::<Fp>(), 48);
@@ -252,6 +321,8 @@ fn testCurve(curve: CurveType) {
     str_test! {G1, P};
     str_test! {G2, Q};
     str_test! {GT, e};
+
+    value_op_test();
 }
 
 #[test]
