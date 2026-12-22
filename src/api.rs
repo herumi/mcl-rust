@@ -3,7 +3,7 @@
 // `Fp`, `Fp2`, `Fr`, `G1`, `G2`, `GT` and the pairing functions.
 //
 // This file is included by `lib.rs` with `include!`. It is written so that
-// another crate which links its own mcl (e.g. mzkp_rust) can include a copy of
+// another crate which links its own mcl (e.g. mzkp) can include a copy of
 // it without any modification. Keep the parts specific to mcl_rust in `lib.rs`.
 //
 // The including file must provide the following before `include!`:
