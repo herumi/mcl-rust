@@ -1,9 +1,9 @@
 [package]
 name = "mcl_rust"
-version = "1.4.0"
+version = "1.5.0"
 authors = ["MITSUNARI Shigeo <herumi@nifty.com>"]
 description = "Rust binding of mcl, a fast pairing-based cryptography library (BLS12-381, BN254)"
-license = "BSD-3-Clause OR MIT OR Apache-2.0"
+license = "BSD-3-Clause"
 edition = "2021"
 repository = "https://github.com/herumi/mcl-rust"
 homepage = "https://github.com/herumi/mcl"
@@ -17,6 +17,7 @@ include = [
     "/src/**",
     "/build.rs",
     "/README.md",
+    "/LICENSE",
     "/examples/**",
     "/tests/*.rs",
     "/mcl/CMakeLists.txt",

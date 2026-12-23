@@ -1,3 +1,7 @@
+[![Build Status](https://github.com/herumi/mcl-rust/actions/workflows/main.yml/badge.svg)](https://github.com/herumi/mcl-rust/actions/workflows/main.yml)
+[![crates.io](https://img.shields.io/crates/v/mcl_rust.svg)](https://crates.io/crates/mcl_rust)
+[![docs.rs](https://docs.rs/mcl_rust/badge.svg)](https://docs.rs/mcl_rust)
+
 # mcl for Rust
 
 This is a wrapper library of [mcl](https://github.com/herumi/mcl/),
@@ -5,6 +9,7 @@ which is a portable and fast pairing-based cryptography library.
 
 # News
 
+- v1.5.0: update mcl to v4.50 and MSM for single/multi thread
 - v1.4.0:
   - update mcl to v4.48 (improve the performance of many functions. see [mcl](https://github.com/herumi/mcl))
   - `Fp`, `Fp2`, `Fr`, `G1`, `G2` and `GT` are `Copy` and `Eq`, and the operators take values too (`a + b`, `a += b`, `-a`).
@@ -114,3 +119,7 @@ http://opensource.org/licenses/BSD-3-Clause
 # Author
 
 光成滋生 MITSUNARI Shigeo(herumi@nifty.com)
+
+## Sponsors welcome
+[GitHub Sponsor](https://github.com/sponsors/herumi)
+
