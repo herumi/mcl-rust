@@ -153,6 +153,11 @@ macro_rules! ec_test {
             <$t>::mul_vec(&mut g1, &xs, &ys);
             <$t>::mul(&mut g2, &$P, &y);
             assert_eq!(g1.get_str(16), g2.get_str(16));
+            for cpu_n in [0, 1, 2] {
+                let mut g3 = <$t>::zero();
+                <$t>::mul_vec_mt(&mut g3, &xs, &ys, cpu_n);
+                assert_eq!(g1, g3);
+            }
         }
     };
 }

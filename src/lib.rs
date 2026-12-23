@@ -16,7 +16,7 @@
 //!
 //! # Main operations
 //! Most of the operations are methods of the types.
-//! - Multi-scalar multiplication (MSM): [`G1::mul_vec`], [`G2::mul_vec`]
+//! - Multi-scalar multiplication (MSM): [`G1::mul_vec`], [`G2::mul_vec`], and the multi-threaded [`G1::mul_vec_mt`], [`G2::mul_vec_mt`]
 //! - Scalar multiplication: [`G1::mul`], [`G2::mul`], and [`GT::pow`] for `GT`
 //! - Pairing: [`pairing`], or [`miller_loop`] and [`final_exp`] to compute a product of pairings
 //! - Hashing to a group: [`G1::set_hash_of`], [`G2::set_hash_of`]

@@ -132,6 +132,7 @@ extern "C" {
     fn mclBnG1_normalize(y: *mut G1, x: *const G1);
     fn mclBnG1_hashAndMapTo(x: *mut G1, buf: *const u8, bufSize: usize) -> i32;
     fn mclBnG1_mulVec(z: *mut G1, x: *const G1, y: *const Fr, n: usize);
+    fn mclBnG1_mulVecMT(z: *mut G1, x: *const G1, y: *const Fr, n: usize, cpuN: usize);
 
     // G2
     fn mclBnG2_isEqual(x: *const G2, y: *const G2) -> i32;
@@ -152,6 +153,7 @@ extern "C" {
     fn mclBnG2_normalize(y: *mut G2, x: *const G2);
     fn mclBnG2_hashAndMapTo(x: *mut G2, buf: *const u8, bufSize: usize) -> i32;
     fn mclBnG2_mulVec(z: *mut G2, x: *const G2, y: *const Fr, n: usize);
+    fn mclBnG2_mulVecMT(z: *mut G2, x: *const G2, y: *const Fr, n: usize, cpuN: usize);
 
     // GT
     fn mclBnGT_isEqual(x: *const GT, y: *const GT) -> i32;
@@ -569,7 +571,7 @@ macro_rules! field_mul_op_impl {
 }
 
 macro_rules! ec_impl {
-    ($t:ty, $dbl_fn:ident, $mul_fn:ident, $normalize_fn:ident, $set_hash_and_map_fn:ident, $mul_vec_fn:ident) => {
+    ($t:ty, $dbl_fn:ident, $mul_fn:ident, $normalize_fn:ident, $set_hash_and_map_fn:ident, $mul_vec_fn:ident, $mul_vec_mt_fn:ident) => {
         impl $t {
             /// `y = 2x` (doubling).
             pub fn dbl(y: &mut $t, x: &$t) {
@@ -593,12 +595,33 @@ macro_rules! ec_impl {
                 ensure_init!();
                 unsafe { $set_hash_and_map_fn(self, buf.as_ptr(), buf.len()) == 0 }
             }
-            /// `z = sum of x[i] * y[i]` (multi-scalar multiplication).
-            /// `x` and `y` must have the same length; `x.len()` elements are read from `y`.
+            /// Multi-scalar multiplication (MSM): `z = x[0] * y[0] + ... + x[n-1] * y[n-1]` where `n = x.len()`.
+            ///
+            /// This is much faster than calling `mul` `n` times and adding the results.
+            /// `z` is zero if `n` is 0.
+            ///
+            /// # Panics
+            /// Panics if `x` and `y` do not have the same length.
             #[doc(alias = "msm")]
+            #[doc(alias = "multi_scalar_mul")]
             pub fn mul_vec(z: &mut $t, x: &[$t], y: &[Fr]) {
+                assert_eq!(x.len(), y.len());
                 ensure_init!();
                 unsafe { $mul_vec_fn(z, x.as_ptr(), y.as_ptr(), x.len()) }
+            }
+            /// Multi-threaded version of [`mul_vec`](Self::mul_vec) (MSM) with `cpu_n` threads
+            /// (the number of processors if `cpu_n` is 0).
+            ///
+            /// The result is the same as that of `mul_vec`. It runs on a single thread on wasm.
+            ///
+            /// # Panics
+            /// Panics if `x` and `y` do not have the same length.
+            #[doc(alias = "msm")]
+            #[doc(alias = "multi_scalar_mul")]
+            pub fn mul_vec_mt(z: &mut $t, x: &[$t], y: &[Fr], cpu_n: usize) {
+                assert_eq!(x.len(), y.len());
+                ensure_init!();
+                unsafe { $mul_vec_mt_fn(z, x.as_ptr(), y.as_ptr(), x.len(), cpu_n) }
             }
         }
     };
@@ -740,7 +763,8 @@ ec_impl![
     mclBnG1_mul,
     mclBnG1_normalize,
     mclBnG1_hashAndMapTo,
-    mclBnG1_mulVec
+    mclBnG1_mulVec,
+    mclBnG1_mulVecMT
 ];
 
 /// An element of the cyclic group `G2` of order `r` on the elliptic curve `E'(Fp2)`,
@@ -769,7 +793,8 @@ ec_impl![
     mclBnG2_mul,
     mclBnG2_normalize,
     mclBnG2_hashAndMapTo,
-    mclBnG2_mulVec
+    mclBnG2_mulVec,
+    mclBnG2_mulVecMT
 ];
 
 /// An element of `Fp12`, used to represent the cyclic group
